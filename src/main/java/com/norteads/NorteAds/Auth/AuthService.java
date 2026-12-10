@@ -2,7 +2,10 @@ package com.norteads.NorteAds.Auth;
 
 import com.norteads.NorteAds.Auth.Request.LoginRequest;
 import com.norteads.NorteAds.Auth.Request.RegisterRequest;
+import com.norteads.NorteAds.Client.Client;
+import com.norteads.NorteAds.Client.ClientRepository;
 import com.norteads.NorteAds.Config.SecurityConfig;
+import com.norteads.NorteAds.User.Type.UserLevel;
 import com.norteads.NorteAds.User.User;
 import com.norteads.NorteAds.User.UserRepository;
 import jakarta.servlet.http.HttpServlet;
@@ -28,15 +31,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final SecurityConfig securityConfig;
     private final AuthenticationManager authenticationManager;
+    private final ClientRepository clientRepository;
 
-    public AuthService(UserRepository userRepository, SecurityConfig securityConfig, AuthenticationManager authenticationManager) {
+    public AuthService(UserRepository userRepository, SecurityConfig securityConfig, AuthenticationManager authenticationManager, ClientRepository clientRepository) {
         this.userRepository = userRepository;
         this.securityConfig = securityConfig;
         this.authenticationManager = authenticationManager;
+        this.clientRepository = clientRepository;
     }
 
     public ResponseEntity<?> register(RegisterRequest request){
 
+        // CADASTRO DO USUARIO
         Long id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
         while(userRepository.existsById(id)){
             id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
@@ -56,6 +62,14 @@ public class AuthService {
         user.setPassHash(securityConfig.passwordEncoder().encode(request.password()));
 
         userRepository.save(user);
+
+        // VINCULAR USUARIO CLIENTE COM PERFIL CLIENTE
+        if (clientRepository.existsByClientUserEmail(request.email())){
+            Client client = clientRepository.findByClientUserEmail(request.email()).get();
+            client.setClientUserId(userRepository.findByEmail(request.email()).get());
+
+            clientRepository.save(client);
+        }
 
         return ResponseEntity.status(200).body("Cadastro feito");
     }

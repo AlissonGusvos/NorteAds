@@ -39,7 +39,7 @@ public class SecurityConfig {
             return User.builder()
                     .username(user.getEmail())
                     .password(user.getPassHash())
-                    .roles("USER")
+                    .roles(user.getUserLevel().name())
                     .build();
         }
     }
@@ -52,6 +52,8 @@ public class SecurityConfig {
                 .userDetailsService(userDetailsService)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/manager/**").hasRole("GESTOR")
+                        .requestMatchers("/client/**").hasRole("CLIENTE")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())

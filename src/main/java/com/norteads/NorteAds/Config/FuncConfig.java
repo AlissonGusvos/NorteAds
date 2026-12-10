@@ -9,8 +9,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class FuncConfig {
 
     @Bean
-    public Integer generateAccountNumber(){
-        return ThreadLocalRandom.current().nextInt(10000, 99999);
+    public Long generateId(){
+        return ThreadLocalRandom.current().nextLong(1000000, 9999999);
     }
 
 }

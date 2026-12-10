@@ -2,8 +2,13 @@ package com.norteads.NorteAds.Client;
 
 import com.norteads.NorteAds.User.User;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Table(name = "clients")
+@Getter
+@Setter
 public class Client {
 
     @Id
@@ -12,6 +17,9 @@ public class Client {
 
     @Column(name = "client_name")
     private String clientName;
+
+    @Column(name = "client_email")
+    private String clientUserEmail;
 
     @Column(name = "enterprise_name")
     private String enterpriseName;
@@ -23,5 +31,6 @@ public class Client {
     @OneToOne
     @JoinColumn(name = "client_user")
     private User clientUserId;
+
 
 }

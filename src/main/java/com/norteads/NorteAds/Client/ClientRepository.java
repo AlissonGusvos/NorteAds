@@ -9,6 +9,9 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     @Override
     boolean existsById(Long aLong);
 
+    boolean existsByClientUserEmail(String email);
+
     Optional<Client> findById(Long id);
+    Optional<Client> findByClientUserEmail(String email);
 
 }
