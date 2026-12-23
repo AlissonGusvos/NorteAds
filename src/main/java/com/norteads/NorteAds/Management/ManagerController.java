@@ -1,12 +1,10 @@
 package com.norteads.NorteAds.Management;
 
+import com.norteads.NorteAds.Management.requests.CampaignCreateRequest;
 import com.norteads.NorteAds.Management.requests.ClientCreateRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/manager")
@@ -21,6 +19,11 @@ public class ManagerController {
     @PostMapping("/create-client")
     public ResponseEntity<?> createClientProfile(@RequestBody ClientCreateRequest request, Authentication authentication){
         return managerService.createClientProfile(request, authentication);
+    }
+
+    @PostMapping("/{id}/create-camp")
+    public ResponseEntity<?> createCampaign(@PathVariable Long id, @RequestBody CampaignCreateRequest request, Authentication authentication){
+        return managerService.createCampaign(id, request, authentication);
     }
 
 }

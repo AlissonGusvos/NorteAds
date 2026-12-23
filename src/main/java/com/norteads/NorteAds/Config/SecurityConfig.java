@@ -52,7 +52,7 @@ public class SecurityConfig {
                 .userDetailsService(userDetailsService)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/manager/**").hasRole("GESTOR")
+                        .requestMatchers("/manager/**", "/campaign/**").hasRole("GESTOR")
                         .requestMatchers("/client/**").hasRole("CLIENTE")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.disable())

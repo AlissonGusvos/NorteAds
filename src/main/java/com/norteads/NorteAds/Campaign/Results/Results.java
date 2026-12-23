@@ -18,7 +18,7 @@ public class Results {
     private Long resultId;
 
     @ManyToOne
-    @Column(name = "camp_id")
+    @JoinColumn(name = "camp_id")
     private Campaign campaignId;
 
     private int leads;
