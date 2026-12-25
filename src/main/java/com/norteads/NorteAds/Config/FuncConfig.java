@@ -1,5 +1,6 @@
 package com.norteads.NorteAds.Config;
 
+import com.norteads.NorteAds.Campaign.Campaign;
 import com.norteads.NorteAds.Campaign.CampaignRepository;
 import com.norteads.NorteAds.Campaign.Results.ResultsRepository;
 import com.norteads.NorteAds.Client.Client;
@@ -29,6 +30,15 @@ public class FuncConfig {
         this.resultsRepository = resultsRepository;
     }
 
+    public User getUserInfos(String email){
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+        if (optionalUser.isEmpty()){
+            throw new RuntimeException("Usuário não encontrado");
+        }
+        User user = optionalUser.get();
+        return user;
+    }
+
     public boolean isYourClient(Long managerId, Long clientId){
         Optional<Client> optionalClient = clientRepository.findById(clientId);
         if (optionalClient.isEmpty()){
@@ -54,5 +64,13 @@ public class FuncConfig {
         }
     }
 
+    public boolean isYourCampaign(Long campId, Long clientId){
+        Optional<Campaign> optionalCampaign = campaignRepository.findById(campId);
+        if (optionalCampaign.isEmpty()){return false;}
+        Campaign campaign = optionalCampaign.get();
+
+        if (campaign.getClientId().getClientId() == clientId){return true;}
+        else {return false;}
+    }
 
 }

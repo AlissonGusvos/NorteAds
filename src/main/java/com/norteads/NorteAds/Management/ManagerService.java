@@ -8,6 +8,7 @@ import com.norteads.NorteAds.Client.ClientRepository;
 import com.norteads.NorteAds.Config.FuncConfig;
 import com.norteads.NorteAds.Management.requests.CampaignCreateRequest;
 import com.norteads.NorteAds.Management.requests.ClientCreateRequest;
+import com.norteads.NorteAds.Management.responses.ClientListResponse;
 import com.norteads.NorteAds.User.Type.UserLevel;
 import com.norteads.NorteAds.User.User;
 import com.norteads.NorteAds.User.UserRepository;
@@ -16,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -42,7 +44,7 @@ public class ManagerService {
         }
 
         // RESGATAR USUARIO DO GESTOR
-        User managerUser = getUserInfos(authentication.getName());
+        User managerUser = funcConfig.getUserInfos(authentication.getName());
 
         Client client = new Client();
 
@@ -78,7 +80,7 @@ public class ManagerService {
         }
 
         // RESGATAR USUARIO DO GESTOR
-        User managerUser = getUserInfos(authentication.getName());
+        User managerUser = funcConfig.getUserInfos(authentication.getName());
 
         Optional<Client> optionalClient = clientRepository.findById(id);
         if (optionalClient.isEmpty()){
@@ -105,18 +107,22 @@ public class ManagerService {
         return ResponseEntity.status(200).body("Campanha cadastrada");
     }
 
+    /* LISTAR CLIENTES */
+    public ResponseEntity<List<ClientListResponse>> getAllClients(Authentication authentication){
+        String currentEmail = authentication.getName();
+        Optional<User> optionalUser = userRepository.findByEmail(currentEmail);
+        if (optionalUser.isEmpty()){throw new RuntimeException("Algo deu errado");}
+        User manager = optionalUser.get();
 
+        List<ClientListResponse> clients = clientRepository.findAllByManagerId_Id(manager.getId())
+                .stream()
+                .map(client -> ClientListResponse.fromEntity(client))
+                .toList();
+
+        return ResponseEntity.ok(clients);
+    }
 
     // FUNÇÕES COMUNS
-
-    private User getUserInfos(String email){
-        Optional<User> optionalUser = userRepository.findByEmail(email);
-        if (optionalUser.isEmpty()){
-            throw new RuntimeException("Usuário não encontrado");
-        }
-        User user = optionalUser.get();
-        return user;
-    }
 
     private boolean isManager(String userEmail){
         User user = userRepository.findByEmail(userEmail).get();

@@ -1,17 +1,21 @@
 package com.norteads.NorteAds.Campaign;
 
+import com.norteads.NorteAds.Campaign.Response.CampaignResponse;
 import com.norteads.NorteAds.Campaign.Results.Request.ResultsRequest;
 import com.norteads.NorteAds.Campaign.Results.Results;
 import com.norteads.NorteAds.Campaign.Results.ResultsRepository;
 import com.norteads.NorteAds.Client.Client;
 import com.norteads.NorteAds.Client.ClientRepository;
 import com.norteads.NorteAds.Config.FuncConfig;
+import com.norteads.NorteAds.User.Type.UserLevel;
 import com.norteads.NorteAds.User.User;
 import com.norteads.NorteAds.User.UserRepository;
+import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -65,6 +69,27 @@ public class CampaignService {
         return ResponseEntity.status(200).body("Registrado");
     }
 
+    public ResponseEntity<CampaignResponse> getCampaign(Long campId, Authentication authentication){
+
+        // VERIFICAR SE O USUÁRIO É CLIENTE E RESGATAR O PERFIL DE CLIENTE
+        if (!clientRepository.existsByClientUserEmail(authentication.getName())){throw new RuntimeException("Perfil de cliente não encontrado");}
+        Optional<Client> optionalClient = clientRepository.findByClientUserEmail(authentication.getName());
+        Client clientProfile = optionalClient.get();
+
+        // RESGATAR CAMPANHA
+        Optional<Campaign> optionalCampaign = campaignRepository.findById(campId);
+        if (optionalCampaign.isEmpty()){throw new RuntimeException("Campanha não encontrada");}
+        Campaign campaign = optionalCampaign.get();
+
+        // VERIFICAR SE A CAMPANHA PERTENCE A ESSE CLIENTE
+        if(!funcConfig.isYourCampaign(campId, clientProfile.getClientId())){throw new RuntimeException("Campanha não existente");}
+
+        // REGATAR RESULTADOS
+        List<Results> results = resultsRepository.findByCampaignId(campaign);
+
+        return ResponseEntity.ok(CampaignResponse.fromEntity(campaign, results));
+
+    }
 
     // COMUM FUNCS
     private Long generateResultsId() {
