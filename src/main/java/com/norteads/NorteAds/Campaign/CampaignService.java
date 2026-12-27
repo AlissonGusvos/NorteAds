@@ -36,7 +36,7 @@ public class CampaignService {
         this.userRepository = userRepository;
     }
 
-    public ResponseEntity<?> createResults(Long clientId, Long campId, ResultsRequest resultsRequest, Authentication authentication){
+    /*public ResponseEntity<?> createResults(Long clientId, Long campId, ResultsRequest resultsRequest, Authentication authentication){
         // VERIFIAR EXISTENCIA DO CLIENTE
         Optional<Client> optionalClient = clientRepository.findById(clientId);
         if (optionalClient.isEmpty()){return ResponseEntity.status(404).body("Cliente não encontrado");}
@@ -67,7 +67,7 @@ public class CampaignService {
         resultsRepository.save(results);
 
         return ResponseEntity.status(200).body("Registrado");
-    }
+    }*/
 
     public ResponseEntity<CampaignResponse> getCampaign(Long campId, Authentication authentication){
 

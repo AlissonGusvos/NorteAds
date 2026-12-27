@@ -3,6 +3,9 @@ package com.norteads.NorteAds.Management;
 import com.norteads.NorteAds.Campaign.Campaign;
 import com.norteads.NorteAds.Campaign.CampaignRepository;
 import com.norteads.NorteAds.Campaign.Enums.CampStatus;
+import com.norteads.NorteAds.Campaign.Results.Request.ResultsRequest;
+import com.norteads.NorteAds.Campaign.Results.Results;
+import com.norteads.NorteAds.Campaign.Results.ResultsRepository;
 import com.norteads.NorteAds.Client.Client;
 import com.norteads.NorteAds.Client.ClientRepository;
 import com.norteads.NorteAds.Config.FuncConfig;
@@ -16,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -28,18 +32,20 @@ public class ManagerService {
     private final ClientRepository clientRepository;
     private final CampaignRepository campaignRepository;
     private final FuncConfig funcConfig;
+    private final ResultsRepository resultsRepository;
 
-    public ManagerService(UserRepository userRepository, ClientRepository clientRepository, CampaignRepository campaignRepository, FuncConfig funcConfig) {
+    public ManagerService(UserRepository userRepository, ClientRepository clientRepository, CampaignRepository campaignRepository, FuncConfig funcConfig, ResultsRepository resultsRepository) {
         this.userRepository = userRepository;
         this.clientRepository = clientRepository;
         this.campaignRepository = campaignRepository;
         this.funcConfig = funcConfig;
+        this.resultsRepository = resultsRepository;
     }
 
     /* CRIAR PERFIL DO CLIENTE */
     public ResponseEntity<?> createClientProfile(ClientCreateRequest request, Authentication authentication){
         // 2 CAMADA DE ACESSO
-        if (!isManager(authentication.getName())){
+        if (!funcConfig.isManager(authentication.getName())){
             return ResponseEntity.status(403).body("Acesso negado");
         }
 
@@ -60,7 +66,7 @@ public class ManagerService {
         }
 
         // CADASTRAR PERFIL CLIENTE
-        client.setClientId(generateId());
+        client.setClientId(funcConfig.generateClintId());
         client.setClientName(request.clientName());
         client.setClientUserEmail(request.clientEmail());
         client.setEnterpriseName(request.enterpriseName());
@@ -75,7 +81,7 @@ public class ManagerService {
     /* CRIAR CAMPANHA */
     public ResponseEntity<?> createCampaign(Long id, CampaignCreateRequest request, Authentication authentication){
         // 2 CAMADA DE ACESSO
-        if (!isManager(authentication.getName())){
+        if (!funcConfig.isManager(authentication.getName())){
             return ResponseEntity.status(403).body("Acesso negado");
         }
 
@@ -93,7 +99,7 @@ public class ManagerService {
 
         Campaign campaign = new Campaign();
 
-        campaign.setCampaignId(generateId());
+        campaign.setCampaignId(funcConfig.generateCampaignId());
         campaign.setClientId(clientProfile);
         campaign.setManagerId(managerUser);
         campaign.setCampStatus(CampStatus.ATIVO);
@@ -104,8 +110,51 @@ public class ManagerService {
 
         campaignRepository.save(campaign);
 
+        // CRIAR RESULTADOS ZERADOS
+
+        Results results = new Results();
+
+        results.setResultId(funcConfig.generateResultId());
+        results.setCampaignId(campaign);
+        results.setLeads(0);
+        results.setReach(0);
+        results.setSpend(BigDecimal.ZERO);
+        results.setViews(0);
+        results.setClicks(0);
+
+        resultsRepository.save(results);
+
         return ResponseEntity.status(200).body("Campanha cadastrada");
     }
+
+    /* ATUALIZAR RESULTADOS */
+    public ResponseEntity<?> updateResults(Long campaignId, ResultsRequest resultsRequest, Authentication authentication){
+
+        // Verificar existencia da campanha
+        Campaign campaign = funcConfig.getCampaignData(campaignId);
+
+        // Resgatar usuário do gestor
+        User user = funcConfig.getManagerUserData(authentication.getName());
+
+        // Validando se campanha é do usuário
+        if (campaign.getManagerId().getId() != user.getId()){throw new RuntimeException("Algo deu errado");}
+
+        // Pegando resultado
+        Results results = funcConfig.getResultData(campaignId);
+
+        // Fazer novos resultados para atualização
+        results.setLeads(results.getLeads() + resultsRequest.leads());
+        results.setReach(results.getReach() + resultsRequest.reach());
+        results.setSpend(results.getSpend().add(resultsRequest.spend()));
+        results.setViews(results.getViews() + resultsRequest.views());
+        results.setClicks(results.getClicks() + resultsRequest.clicks());
+
+        resultsRepository.save(results);
+
+        return ResponseEntity.status(200).body("Resultados atualizados");
+    }
+
+    // Listagens
 
     /* LISTAR CLIENTES */
     public ResponseEntity<List<ClientListResponse>> getAllClients(Authentication authentication){
@@ -120,27 +169,5 @@ public class ManagerService {
                 .toList();
 
         return ResponseEntity.ok(clients);
-    }
-
-    // FUNÇÕES COMUNS
-
-    private boolean isManager(String userEmail){
-        User user = userRepository.findByEmail(userEmail).get();
-        UserLevel userLevel = user.getUserLevel();
-
-        if (userLevel == UserLevel.CLIENTE){
-            return false;
-        }
-        else {
-            return true;
-        }
-    }
-
-    private Long generateId(){
-        Long id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
-        while(clientRepository.existsById(id)){
-            id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
-        }
-        return id;
     }
 }

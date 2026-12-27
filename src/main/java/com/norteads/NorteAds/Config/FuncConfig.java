@@ -2,6 +2,7 @@ package com.norteads.NorteAds.Config;
 
 import com.norteads.NorteAds.Campaign.Campaign;
 import com.norteads.NorteAds.Campaign.CampaignRepository;
+import com.norteads.NorteAds.Campaign.Results.Results;
 import com.norteads.NorteAds.Campaign.Results.ResultsRepository;
 import com.norteads.NorteAds.Client.Client;
 import com.norteads.NorteAds.Client.ClientRepository;
@@ -11,6 +12,7 @@ import com.norteads.NorteAds.User.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.ResponseEntity;
 
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
@@ -71,6 +73,82 @@ public class FuncConfig {
 
         if (campaign.getClientId().getClientId() == clientId){return true;}
         else {return false;}
+    }
+
+    public boolean isManager(String userEmail){
+        User user = userRepository.findByEmail(userEmail).get();
+        UserLevel userLevel = user.getUserLevel();
+
+        if (userLevel == UserLevel.CLIENTE){
+            return false;
+        }
+        else {
+            return true;
+        }
+    }
+
+    /* GERAÇÃO DE ID's */
+
+    public Long generateClintId(){
+        Long id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        while(clientRepository.existsById(id)){
+            id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        }
+        return id;
+    }
+
+    public Long generateCampaignId(){
+        Long id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        while(campaignRepository.existsById(id)){
+            id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        }
+        return id;
+    }
+
+    public Long generateResultId(){
+        Long id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        while(resultsRepository.existsById(id)){
+            id = ThreadLocalRandom.current().nextLong(1000000, 9999999);
+        }
+        return id;
+    }
+
+    /* Resgate de informações */
+
+    public Campaign getCampaignData(Long campaignId){
+        Optional<Campaign> optionalCampaign = campaignRepository.findById(campaignId);
+        if (optionalCampaign.isEmpty()){throw new RuntimeException("Campanha não encontrada");}
+        Campaign campaign = optionalCampaign.get();
+
+        return campaign;
+    }
+
+    public User getUserData(String email){
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+        if (optionalUser.isEmpty()){throw new RuntimeException("Usuário não encontrado");}
+        User user = optionalUser.get();
+
+        return user;
+    }
+
+    public User getManagerUserData(String email){
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+        if (optionalUser.isEmpty()){throw new RuntimeException("Usuário não encontrado");}
+        User user = optionalUser.get();
+
+        // Validação para saber se é gestor
+        if (!isManager(email)){throw new RuntimeException("Algo deu errado");}
+        return user;
+    }
+
+    public Results getResultData(Long campaignId){
+
+        Optional<Results> optionalResults = resultsRepository.findByCampaignId_CampaignId(campaignId);
+        if (optionalResults.isEmpty()){throw new RuntimeException("Resultado não encontrado");}
+        Results results = optionalResults.get();
+
+        return results;
+
     }
 
 }
